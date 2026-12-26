@@ -3,6 +3,6 @@
   "cities": ["mumbai"],
   "includeTechEvents": true,
   "includeHackathons": true,
-  "includeOnline": true,
+  "includeOnline": false,
   "eventTopics": []
 }
