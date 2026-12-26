@@ -1,0 +1,56 @@
+name: devEvents updates
+
+on:
+  schedule:
+    # 02:17, 08:17, 14:17 and 20:17 UTC = 07:47, 13:47, 19:47 and 01:47 IST.
+    - cron: "17 2,8,14,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: devevents-notifier
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        id: checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Fetch listings and post new events
+        run: node src/github-actions.js
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DEVEVENTS_CITIES: ${{ vars.DEVEVENTS_CITIES }}
+          POST_EXISTING_ON_FIRST_RUN: ${{ vars.POST_EXISTING_ON_FIRST_RUN }}
+          INITIAL_POST_LIMIT: ${{ vars.INITIAL_POST_LIMIT }}
+          MAX_POSTS_PER_RUN: ${{ vars.MAX_POSTS_PER_RUN }}
+
+      - name: Save deduplication state
+        if: always() && steps.checkout.outcome == 'success'
+        run: |
+          if [ -f data/state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update devEvents state [skip ci]"
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+              git push
+            else
+              echo "No state changes to save."
+            fi
+          else
+            echo "No state file was created."
+          fi
