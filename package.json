@@ -1,0 +1,15 @@
+{
+  "name": "devevents",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "description": "A zero-dependency Discord webhook notifier for curated tech events and hackathons, powered by Techsnap and GitHub Actions.",
+  "scripts": {
+    "run-once": "node src/github-actions.js",
+    "check": "for f in src/*.js test/*.js; do node --check \"$f\" || exit 1; done",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  }
+}

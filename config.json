@@ -1,0 +1,8 @@
+{
+  "name": "devEvents",
+  "cities": ["mumbai"],
+  "includeTechEvents": true,
+  "includeHackathons": true,
+  "includeOnline": true,
+  "eventTopics": []
+}
