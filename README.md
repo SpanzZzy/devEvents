@@ -16,8 +16,8 @@ The default configuration tracks **Mumbai** (plus online events), and can be ada
 - **Smart client-side hackathon filtering:** Techsnap's hackathons feed is all-India and ignores `?city=` / `?online=0`, so `devEvents` fetches it once and filters by city (including common aliases like `bengaluru` ↔ `bangalore`, `delhi-ncr` ↔ `delhi`), `includeOnline`, and skips `closed` listings.
 - **Clean, minimal Discord embeds:**
   - Plain, non-linked titles with compact `Register / Apply · View details` links.
-  - Full event descriptions pulled from **JSON-LD** (`og:description` / `meta[name="description"]` fallback), rendered in a Discord `>` blockquote with repeated leading titles stripped.
-  - Automatic event posters & top-right thumbnails pulled from `og:image` / `twitter:image` (official Luma/Meetup/event posters first, Techsnap OG card fallback).
+  - Event descriptions pulled from **JSON-LD** (`og:description` / `meta[name="description"]` fallback), rendered concisely in a Discord `>` blockquote with repeated leading titles stripped.
+  - Automatic event posters pulled from `og:image` / `twitter:image` (official Luma/Meetup/event posters first, Techsnap OG card fallback), with a thumbnail only when a distinct image is available.
   - **12-hour IST** timestamps and `-# #hashtag` topic subtext.
   - Plain-text source attribution in the footer (`devEvents • Tech event • Techsnap (CC BY 4.0)`).
   - Honest pricing colors based on Minecraft color codes:
@@ -39,9 +39,12 @@ The default configuration tracks **Mumbai** (plus online events), and can be ada
 
 ### Preview
 
-<!-- Add your Discord screenshots here after uploading them to docs/screenshots/ -->
-<!-- ![Mumbai tech event embed](docs/screenshots/mumbai-event.png) -->
-<!-- ![Mumbai hackathon embed](docs/screenshots/mumbai-hackathon.png) -->
+<table>
+  <tr>
+    <td align="center"><strong>Tech Event</strong><br><img src="docs/screenshots/devEvents-Event.png" alt="Mumbai tech event Discord embed" width="320"></td>
+    <td align="center"><strong>Hackathon</strong><br><img src="docs/screenshots/devEvents-Hackathon.png" alt="Mumbai hackathon Discord embed" width="320"></td>
+  </tr>
+</table>
 
 ### Rendered structure (example)
 

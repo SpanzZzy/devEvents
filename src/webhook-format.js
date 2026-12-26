@@ -18,9 +18,34 @@ function clean(value) {
   return String(value).trim() || undefined;
 }
 
-function clip(value, maxLength) {
-  const text = String(value ?? "");
-  return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
+function clipSmart(value, maxLength) {
+  const text = String(value ?? "").trim();
+  if (text.length <= maxLength) return text;
+
+  const slice = text.slice(0, maxLength - 3);
+  const minCut = Math.floor(slice.length * 0.6);
+  const newlineCut = slice.lastIndexOf("\n");
+  if (newlineCut >= minCut) return `${slice.slice(0, newlineCut).trimEnd()}...`;
+
+  const spaceCut = slice.lastIndexOf(" ");
+  if (spaceCut >= minCut) return `${slice.slice(0, spaceCut).trimEnd()}...`;
+
+  return `${slice.trimEnd()}...`;
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function formatLocation(venue, city) {
+  const cleanVenue = clean(venue);
+  const cleanCity = clean(city);
+  if (cleanVenue && cleanCity) {
+    const cityPattern = new RegExp(`\\b${escapeRegExp(cleanCity)}\\b`, "i");
+    if (cityPattern.test(cleanVenue)) return cleanVenue;
+    return `${cleanVenue}, ${cleanCity}`;
+  }
+  return cleanVenue || cleanCity;
 }
 
 function prettyDate(value) {
@@ -55,23 +80,32 @@ export function formatTime12Hour(value) {
   return `${hours12}:${minutes} ${suffix}`;
 }
 
+function clip(value, maxLength) {
+  const text = String(value ?? "");
+  return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
+}
+
 export function formatTopicHashtags(topics) {
   if (!Array.isArray(topics) || topics.length === 0) return undefined;
 
   const tags = [];
   const seen = new Set();
   for (const raw of topics) {
-    const cleaned = String(raw ?? "")
-      .trim()
-      .toLowerCase()
-      .replace(/-events?$/, "")
-      .replace(/[^a-z0-9]+/g, "");
-    if (!cleaned || seen.has(cleaned)) continue;
-    seen.add(cleaned);
-    tags.push(`#${cleaned}`);
+    const parts = String(raw ?? "").split(/[,&/|]+|\band\b/i);
+    for (const part of parts) {
+      const cleaned = part
+        .trim()
+        .toLowerCase()
+        .replace(/-events?$/, "")
+        .replace(/[^a-z0-9]+/g, "");
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      tags.push(`#${cleaned}`);
+      if (tags.length >= 6) return tags.join(" ");
+    }
   }
 
-  return tags.length ? tags.slice(0, 6).join(" ") : undefined;
+  return tags.length ? tags.join(" ") : undefined;
 }
 
 function safeHttpsUrl(value) {
@@ -131,7 +165,7 @@ function formatBlockquoteDescription(rawDescription, title) {
     break;
   }
 
-  const body = clip(lines.join("\n").trim(), 1600);
+  const body = clipSmart(lines.join("\n").trim(), 600);
   if (!body) return undefined;
   return body.split("\n").map((line) => (line ? `> ${line}` : ">")).join("\n");
 }
@@ -159,7 +193,7 @@ export function toWebhookEmbed(item) {
   const modeLabel = formatModeLabel(item.mode);
   if (modeLabel) fields.push({ name: "Mode", value: clip(modeLabel, 1024), inline: true });
 
-  const location = clean([item.venue, item.city].filter(Boolean).join(", "));
+  const location = formatLocation(item.venue, item.city);
   if (location) fields.push({ name: "Location", value: clip(location, 1024), inline: true });
 
   const feeLabel = formatFeeLabel(item);
@@ -204,12 +238,14 @@ export function toWebhookEmbed(item) {
   if (descriptionParts.length) embed.description = clip(descriptionParts.join("\n\n"), 4096);
 
   const imageUrl = safeHttpsUrl(item.imageUrl);
+  const thumbnailUrl = safeHttpsUrl(item.thumbnailUrl);
   if (imageUrl) {
     embed.image = { url: imageUrl };
-    embed.thumbnail = { url: safeHttpsUrl(item.thumbnailUrl) ?? imageUrl };
-  } else {
-    const thumbnailUrl = safeHttpsUrl(item.thumbnailUrl);
-    if (thumbnailUrl) embed.thumbnail = { url: thumbnailUrl };
+    if (thumbnailUrl && thumbnailUrl !== imageUrl) {
+      embed.thumbnail = { url: thumbnailUrl };
+    }
+  } else if (thumbnailUrl) {
+    embed.thumbnail = { url: thumbnailUrl };
   }
 
   if (fields.length) embed.fields = fields.slice(0, 10);

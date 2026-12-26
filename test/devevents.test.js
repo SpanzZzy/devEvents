@@ -162,11 +162,32 @@ test("embed builders produce safe minimal Discord embeds with color coding, 12-h
   assert.equal(webhook.fields.find((f) => f.name === "Time (IST)")?.value, "4:00 PM – 6:30 PM");
   assert.equal(webhook.title, "Mumbai AI Hack");
   assert.deepEqual(webhook.image, { url: "https://example.com/poster.png" });
-  assert.deepEqual(webhook.thumbnail, { url: "https://example.com/poster.png" });
+  assert.equal(webhook.thumbnail, undefined);
   assert.equal(webhook.footer.text, "devEvents • Hackathon • Techsnap (CC BY 4.0)");
   assert.equal(webhook.fields.find((f) => f.name === "Entry")?.value, "₹200");
   assert.equal(webhook.fields.find((f) => f.name === "Prize")?.value, "₹50,000");
   assert.equal(webhook.fields.find((f) => f.name === "Team size")?.value, "2–4");
+
+  const distinctThumb = toWebhookEmbed({ ...item, thumbnailUrl: "https://example.com/thumb.png" });
+  assert.deepEqual(distinctThumb.image, { url: "https://example.com/poster.png" });
+  assert.deepEqual(distinctThumb.thumbnail, { url: "https://example.com/thumb.png" });
+
+  const dupLocation = toWebhookEmbed(normalizeRecord({ title: "Meetup", venue: "Mumbai, India", city: "Mumbai" }, "events", "mumbai"));
+  assert.equal(dupLocation.fields.find((f) => f.name === "Location")?.value, "Mumbai, India");
+  const distinctLocation = toWebhookEmbed(normalizeRecord({ title: "Meetup", venue: "DevX", city: "Mumbai" }, "events", "mumbai"));
+  assert.equal(distinctLocation.fields.find((f) => f.name === "Location")?.value, "DevX, Mumbai");
+
+  const longDescItem = normalizeRecord(
+    {
+      title: "Long Event",
+      description: `${"Line of details about this developer event.\n".repeat(30)}`,
+    },
+    "events",
+    "mumbai",
+  );
+  const longDescEmbed = toWebhookEmbed(longDescItem);
+  assert.ok(longDescEmbed.description.length <= 650);
+  assert.ok(longDescEmbed.description.endsWith("..."));
 
   const freeEmbed = toWebhookEmbed(normalizeRecord({ title: "Free Meetup", free: true }, "events", "mumbai"));
   assert.equal(freeEmbed.color, 0x55ff55);
@@ -179,6 +200,7 @@ test("embed builders produce safe minimal Discord embeds with color coding, 12-h
   assert.equal(formatTime12Hour("00:05"), "12:05 AM");
   assert.equal(formatTime12Hour("12:30"), "12:30 PM");
   assert.equal(formatTopicHashtags(["startup-events", "funding-events", "entrepreneur-events"]), "#startup #funding #entrepreneur");
+  assert.equal(formatTopicHashtags(["Quizzes & Treasure Hunt", "ai-events"]), "#quizzes #treasurehunt #ai");
 });
 
 test("extractMetaImage finds og:image and twitter:image safely", () => {
