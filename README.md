@@ -6,7 +6,7 @@
 
 A **zero-dependency** Discord webhook notifier that tracks curated tech events and hackathons via [Techsnap](https://techsnap.in) and posts newly discovered listings on a schedule using GitHub Actions—no server, no database, and no always-on Discord bot required.
 
-The default configuration tracks **Mumbai** (in-person and hybrid events), and can be adapted to any supported Indian city—or include online listings—using `config.json` or a GitHub Actions variable.
+The default configuration tracks **Mumbai** (plus online events), and can be adapted to any supported Indian city using `config.json` or a GitHub Actions variable.
 
 ---
 
@@ -117,7 +117,7 @@ Normalize, deduplicate & compare against data/state.json
   "cities": ["mumbai"],
   "includeTechEvents": true,
   "includeHackathons": true,
-  "includeOnline": false,
+  "includeOnline": true,
   "eventTopics": []
 }
 ```
